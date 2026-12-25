@@ -1,0 +1,60 @@
+name: 'Update AGP for IntelliJ IDEA'
+description: 'Detects the latest stable AGP supported by IntelliJ IDEA and creates a draft update pull request'
+inputs:
+  version_catalog:
+    description: 'Repository-relative path to the version catalog'
+    required: false
+    default: 'gradle/libs.versions.toml'
+  version_key:
+    description: 'Key in the versions table for AGP'
+    required: false
+    default: 'agp'
+  intellij_build:
+    description: 'IntelliJ IDEA build number; empty tracks the latest stable release'
+    required: false
+    default: ''
+  token:
+    description: 'GitHub token with contents and pull requests write permission'
+    required: false
+    default: ${{ github.token }}
+  dry_run:
+    description: 'Only resolve the compatible AGP version without modifying GitHub'
+    required: false
+    default: 'false'
+outputs:
+  intellij_build:
+    description: 'Resolved IntelliJ IDEA build number'
+    value: ${{ steps.ide.outputs.intellij_build }}
+  agp_version:
+    description: 'Latest compatible stable AGP version'
+    value: ${{ steps.update.outputs.agp_version }}
+  pull_request_url:
+    description: 'URL of the created or existing update pull request'
+    value: ${{ steps.update.outputs.pull_request_url }}
+runs:
+  using: 'composite'
+  steps:
+    - name: Resolve IntelliJ IDEA build
+      id: ide
+      shell: bash
+      env:
+        INTELLIJ_BUILD: ${{ inputs.intellij_build }}
+      run: python3 "$GITHUB_ACTION_PATH/update.py" ide
+
+    - name: Cache Android plugin compatibility metadata
+      uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+      with:
+        path: ${{ runner.temp }}/intellij-agp-${{ steps.ide.outputs.intellij_build }}-${{ steps.ide.outputs.plugin_update_id }}.json
+        key: intellij-agp-metadata-v1-${{ steps.ide.outputs.intellij_build }}-${{ steps.ide.outputs.plugin_update_id }}
+
+    - name: Resolve and update AGP
+      id: update
+      shell: bash
+      env:
+        INTELLIJ_BUILD: ${{ steps.ide.outputs.intellij_build }}
+        PLUGIN_URL: ${{ steps.ide.outputs.plugin_url }}
+        VERSION_CATALOG: ${{ inputs.version_catalog }}
+        VERSION_KEY: ${{ inputs.version_key }}
+        GH_TOKEN: ${{ inputs.token }}
+        DRY_RUN: ${{ inputs.dry_run }}
+      run: python3 "$GITHUB_ACTION_PATH/update.py" update
