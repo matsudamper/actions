@@ -249,7 +249,6 @@ def update_pr(github, build, catalog, key, target):
             f"AGP: `{version_text(current)}` → `{version_text(target)}`",
             "",
             "Androidプラグインの互換性情報とGoogle Mavenの安定版を照合した更新候補です。",
-            "Draft PRとして作成しています。Ready for reviewへの変更とCIの実行は手動で行います。",
         ])
         existing = github.api("/pulls", "POST", {
             "title": f"AGPを{version_text(target)}へ更新",

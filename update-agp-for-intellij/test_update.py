@@ -101,6 +101,13 @@ class DraftUpdateTest(unittest.TestCase):
         writes = [(path, method, data) for path, method, data in github.calls if method != "GET"]
         self.assertEqual([method for _, method, _ in writes], ["POST", "PUT", "POST", "PATCH"])
         self.assertTrue(writes[2][2]["draft"])
+        self.assertEqual(writes[2][2]["body"], "\n".join([
+            update.marker(PATH, KEY, (9, 4, 2)),
+            "IntelliJ IDEA build: `263.9005.84`",
+            "AGP: `9.4.0` → `9.4.2`",
+            "",
+            "Androidプラグインの互換性情報とGoogle Mavenの安定版を照合した更新候補です。",
+        ]))
         self.assertEqual(writes[3][0], "/pulls/11")
         self.assertEqual(base64.b64decode(writes[1][2]["content"]).decode(), CATALOG.replace("9.4.0", "9.4.2"))
 
